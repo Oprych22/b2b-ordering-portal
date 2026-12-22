@@ -1,0 +1,19 @@
+@model (LoveB2B.Web.Pages.Cart.GridRow Row, bool CanSeePrices, string Id, bool OutOfBand)
+@{
+    var line = Model.Row.Line;
+    var ok = line is { Error: null };
+    var oob = Model.OutOfBand ? "true" : null;
+}
+<td class="what @(line?.Error is not null ? "bad" : "")" id="what-@Model.Id" hx-swap-oob="@oob">
+    @if (ok) {<span class="product-name">@line!.Name</span>}
+    else if (line?.Error is { } error) {<span>@error</span>}
+</td>
+@if (!Model.OutOfBand)
+{
+    <td class="qty-cell"><input name="qty" form="quick-form" value="@Model.Row.Qty" inputmode="numeric" placeholder="1" aria-label="Quantity" class="qty" /></td>
+}
+@if (Model.CanSeePrices)
+{
+    <td class="r money each" id="each-@Model.Id" hx-swap-oob="@oob">@(ok ? line!.Price?.Price.ToString("C2") : "")</td>
+    <td class="r money total" id="total-@Model.Id" hx-swap-oob="@oob">@(ok ? line!.LineNet?.ToString("C2") : "")</td>
+}

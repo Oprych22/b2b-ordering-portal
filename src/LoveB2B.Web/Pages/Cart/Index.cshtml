@@ -1,0 +1,72 @@
+@page
+@model LoveB2B.Web.Pages.Cart.IndexModel
+@{ ViewData["Title"] = "Basket"; }
+
+<h1>Basket</h1>
+@if (Model.Added is not null)
+{
+    <p class="message done" role="status">@Model.Added</p>
+}
+@if (Model.Cart.IsEmpty)
+{
+    <p>Your basket is empty. Add products from the <a href="/Catalogue">price book</a>, or use <a href="/Cart/Quick">quick order</a> if you know the codes.</p>
+}
+else
+{
+    <div class="split">
+        <div class="sheet table-wrap">
+            <table class="basket">
+                <thead><tr><th>Product</th><th>Qty</th>@if (Model.CanSeePrices) {<th class="r each">Each</th><th class="r">Total</th>}</tr></thead>
+                <tbody>
+                @foreach (var l in Model.Cart.Lines)
+                {
+                    <tr>
+                        <td><span class="sku">@l.Sku</span><br /><span class="product-name">@l.Name</span></td>
+                        <td>
+                            <form method="post" asp-page-handler="Update" class="row-form">
+                                <input type="hidden" name="productId" value="@l.ProductId" />
+                                <input type="number" name="quantity" value="@l.Quantity" min="0" max="100000" aria-label="Quantity of @l.Sku" />
+                                <button type="submit">Change</button>
+                            </form>
+                            <form method="post" asp-page-handler="Update" class="row-form" style="margin-top:6px">
+                                <input type="hidden" name="productId" value="@l.ProductId" />
+                                <input type="hidden" name="quantity" value="0" />
+                                <button type="submit" class="plain small">Remove</button>
+                            </form>
+                        </td>
+                        @if (Model.CanSeePrices)
+                        {
+                            <td class="r money each">@l.Price.Price.ToString("C2")</td>
+                            <td class="r money">@l.LineNet.ToString("C2")</td>
+                        }
+                    </tr>
+                }
+                </tbody>
+                @if (Model.CanSeePrices)
+                {
+                    <tfoot>
+                        <tr><td colspan="2">Goods</td><td class="each"></td><td class="r money">@Model.Cart.Net.ToString("C2")</td></tr>
+                        <tr><td colspan="2">VAT</td><td class="each"></td><td class="r money">@Model.Cart.Vat.ToString("C2")</td></tr>
+                        <tr class="total"><td colspan="2">To pay on account</td><td class="each"></td><td class="r money">@Model.Cart.Gross.ToString("C2")</td></tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+
+        <form method="post" asp-page-handler="Checkout" class="sheet">
+            <h3>Send the order</h3>
+            <p class="help">Charged to your account on your usual terms.</p>
+            @if (Model.Problems.Count > 0)
+            {
+                <div class="message problem" role="alert"><ul>@foreach (var p in Model.Problems) {<li>@p</li>}</ul></div>
+            }
+            <label asp-for="PoReference">Your purchase order number <span class="soft">(optional)</span></label>
+            <input asp-for="PoReference" maxlength="50" class="sku" />
+            <label asp-for="DeliveryAddress">Deliver to</label>
+            <textarea asp-for="DeliveryAddress" rows="3" required></textarea>
+            <label asp-for="Notes">Anything we should know <span class="soft">(optional)</span></label>
+            <textarea asp-for="Notes" rows="2" maxlength="1000"></textarea>
+            <button type="submit" class="go" disabled="@(Model.Problems.Count > 0)">Send order</button>
+        </form>
+    </div>
+}

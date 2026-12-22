@@ -1,0 +1,179 @@
+@page "{id:guid}"
+@model LoveB2B.Web.Pages.Admin.CustomerModel
+@using LoveB2B.Domain.Pricing
+@{
+    ViewData["Title"] = Model.Company.Name;
+    var c = Model.Company;
+    var draft = (TempData["Draft"] as string)?.Split('|') ?? ["", "1", "", "", ""];
+}
+
+<p class="crumbs"><a href="/Admin/Customers">Customers</a></p>
+<div class="page-head">
+    <div>
+        <h1 style="margin-bottom:4px">@c.Name</h1>
+        <p class="sku soft" style="margin:0">Account @c.AccountNumber</p>
+    </div>
+    <a class="button preview-link" href="/Admin/Customer/@c.Id/Preview">See their price book</a>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <p class="message problem" role="alert">@error</p>
+}
+@if (TempData["Done"] is string done)
+{
+    <p class="message done" role="status">@done</p>
+}
+@if (TempData["Invite"] is string invite)
+{
+    var parts = invite.Split('|', 2);
+    <div class="message done" role="status">@parts[0] If it doesn't arrive, send them this link yourself:<br /><a class="sku" href="@parts[1]" style="word-break:break-all">@parts[1]</a></div>
+}
+
+<div class="admin-pair">
+    <section class="sheet" id="terms">
+        <h2>Terms</h2>
+        <form method="post" asp-page-handler="Terms" asp-route-id="@c.Id">
+            <label for="list" style="margin-top:0">Price list</label>
+            <select id="list" name="PriceListId">
+                <option value="">None (base prices)</option>
+                @foreach (var (listId, name) in Model.PriceLists)
+                {
+                    <option value="@listId" selected="@(listId == c.PriceListId)">@name</option>
+                }
+            </select>
+            <label for="limit">Credit limit (£)</label>
+            <input id="limit" name="CreditLimit" inputmode="decimal" value="@c.CreditLimit?.ToString("0.##")" placeholder="No limit" aria-describedby="limit-help" />
+            <p class="help" id="limit-help">Orders that would take them over this are stopped at checkout. Leave empty for no limit.</p>
+            <p class="small" style="margin:12px 0">Owing now: <span class="money">@c.AccountBalance.ToString("C2")</span> <span class="soft">(from your accounts import)</span></p>
+            <button type="submit">Save terms</button>
+        </form>
+    </section>
+
+    <section class="sheet" id="users">
+        <h2>People who order</h2>
+        <div class="table-wrap">
+            <table>
+                <tbody>
+                @foreach (var u in c.Users)
+                {
+                    <tr>
+                        <td class="small" style="word-break:break-all">@u.Email</td>
+                        <td class="small soft">@(u.PasswordHash != "" ? "Active" : u.InviteExpiresAt > DateTimeOffset.UtcNow ? "Invited" : "Invitation expired")@(u.CanSeePrices ? "" : ", prices hidden")</td>
+                    </tr>
+                }
+                @if (c.Users.Count == 0) {<tr><td class="small soft">Nobody invited yet</td></tr>}
+                </tbody>
+            </table>
+        </div>
+        <form method="post" asp-page-handler="Invite" asp-route-id="@c.Id">
+            <label for="invite">Invite someone, or resend an invitation</label>
+            <input id="invite" type="email" name="InviteEmail" required placeholder="name@@their-company.co.uk" />
+            <label class="check small"><input type="checkbox" name="CanSeePrices" value="true" checked /> Can see prices</label>
+            <input type="hidden" name="CanSeePrices" value="false" />
+            <button type="submit">Send invitation</button>
+        </form>
+    </section>
+</div>
+
+<section class="sheet" id="prices">
+    <h2>Their own prices</h2>
+    <p class="intro">These beat their price list and the base price. Add a row per quantity break. Dates are optional; leave them empty for a price that always applies.</p>
+
+    <form method="post" asp-page-handler="AddPrice" asp-route-id="@c.Id" asp-route-q="@Model.Q" class="price-add">
+        <div>
+            <label for="add-sku">Product code</label>
+            <input id="add-sku" name="Sku" list="skus" required autocomplete="off" value="@draft[0]" class="sku" />
+        </div>
+        <div>
+            <label for="add-min">From qty</label>
+            <input id="add-min" name="MinQuantity" type="number" min="1" required value="@draft[1]" />
+        </div>
+        <div>
+            <label for="add-price">Price each (£)</label>
+            <input id="add-price" name="Price" inputmode="decimal" required value="@draft[2]" />
+        </div>
+        <div>
+            <label for="add-from">Starts</label>
+            <input id="add-from" name="ValidFrom" type="date" value="@draft[3]" />
+        </div>
+        <div>
+            <label for="add-to">Ends</label>
+            <input id="add-to" name="ValidTo" type="date" value="@draft[4]" />
+        </div>
+        <button type="submit" class="go">Add price</button>
+    </form>
+    <datalist id="skus">
+        @foreach (var sku in Model.Skus) {<option value="@sku"></option>}
+    </datalist>
+
+    <form method="get" class="toolbar" style="margin-top:24px" action="/Admin/Customer/@c.Id#prices">
+        <div class="search">
+            <label for="q" class="sr-only">Find a price</label>
+            <input id="q" name="q" type="search" value="@Model.Q" placeholder="Find by code or name" />
+        </div>
+        <button type="submit">Find</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Q)) {<a href="/Admin/Customer/@c.Id#prices">Show all</a>}
+    </form>
+
+    @if (Model.Prices.Count == 0)
+    {
+        <p>@(string.IsNullOrWhiteSpace(Model.Q) ? "No prices of their own yet. They pay their price list or the base price for everything." : "No prices match that search.")</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="price-grid">
+                <thead>
+                    <tr><th>Code</th><th>Product</th><th class="r">From qty</th><th class="r">Their price</th><th class="r">Otherwise</th><th>Starts</th><th>Ends</th><th><span class="sr-only">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var p in Model.Prices)
+                {
+                    var form = $"p-{p.Id}";
+                    var today = DateOnly.FromDateTime(DateTime.Today);
+                    var expired = p.ValidTo < today;
+                    <tr class="@(expired ? "soft" : null)">
+                        <td class="sku">@p.Sku<input type="hidden" name="Sku" value="@p.Sku" form="@form" /></td>
+                        <td>@p.Name@if (p.Source != PriceSource.Manual) {<span class="small soft"> (from @p.Source.ToString().ToLowerInvariant())</span>}@if (expired) {<span class="small"> (ended)</span>}</td>
+                        <td class="r"><input type="number" name="MinQuantity" min="1" value="@p.MinQuantity" form="@form" aria-label="From quantity for @p.Sku" /></td>
+                        <td class="r"><input name="Price" inputmode="decimal" value="@p.Price.ToString("0.00##")" form="@form" aria-label="Price for @p.Sku from @p.MinQuantity" /></td>
+                        <td class="r money soft">@p.Fallback.ToString("C2")</td>
+                        <td><input type="date" name="ValidFrom" value="@p.ValidFrom?.ToString("yyyy-MM-dd")" form="@form" aria-label="Start date for @p.Sku" /></td>
+                        <td><input type="date" name="ValidTo" value="@p.ValidTo?.ToString("yyyy-MM-dd")" form="@form" aria-label="End date for @p.Sku" /></td>
+                        <td class="actions">
+                            <form id="@form" method="post" asp-page-handler="UpdatePrice" asp-route-id="@c.Id" asp-route-priceId="@p.Id" asp-route-q="@Model.Q">
+                                <button type="submit">Save</button>
+                                <button type="submit" class="plain" formaction="/Admin/Customer/@c.Id?handler=RemovePrice&priceId=@p.Id&q=@Uri.EscapeDataString(Model.Q ?? "")">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p class="help">"Otherwise" is what they would pay at that quantity without this row: their price list, or the base price.</p>
+    }
+</section>
+
+<section class="sheet" id="history">
+    <h2>Recent changes</h2>
+    @if (Model.History.Count == 0)
+    {
+        <p>No changes recorded for this customer yet.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <tbody>
+                @foreach (var e in Model.History)
+                {
+                    <tr><td class="small soft" style="white-space:nowrap">@e.At.ToLocalTime().ToString("d MMM, HH:mm")</td><td class="small">@e.Action<br /><span class="soft">@e.Detail</span><br /><span class="soft">by @e.Actor</span></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p><a href="/Admin/Activity">All activity</a></p>
+    }
+</section>

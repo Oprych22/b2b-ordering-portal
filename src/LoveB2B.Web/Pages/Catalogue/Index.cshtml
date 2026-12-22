@@ -1,0 +1,118 @@
+@page
+@model LoveB2B.Web.Pages.Catalogue.IndexModel
+@using LoveB2B.Infrastructure.Catalogue
+@{
+    var r = Model.Result;
+    ViewData["Title"] = r.Current?.Name ?? "Price book";
+    var first = (r.Page - 1) * CatalogueQuery.PageSize + 1;
+}
+
+<div id="catalogue">
+    <h1>@(r.Current?.Name ?? "Price book")</h1>
+    <p class="intro">@(Model.CanSeePrices ? "Every price is the one agreed for your account, before VAT." : "Browse the range and add what you need to your order.")</p>
+
+    @* The filter inputs join this form by attribute, so product rows (each with its own Add form) are never nested inside it. *@
+    <form id="filters" method="get" action="/Catalogue"></form>
+    <div class="catalogue"
+         hx-get="/Catalogue" hx-include="[form=filters]"
+         hx-trigger="change[target.form && target.form.id === 'filters' && target.id !== 'q'], input[target.id === 'q'] delay:300ms"
+         hx-target="#results" hx-select="#results" hx-select-oob="#sidebar" hx-swap="outerHTML" hx-push-url="true" hx-disinherit="*">
+        @if (Model.Category is not null) {<input type="hidden" name="category" value="@Model.Category" form="filters" />}
+
+        <details class="filters" id="sidebar" open>
+            <summary>Sections and filters</summary>
+            <nav aria-label="Sections">
+                <h2 class="side-title">Sections</h2>
+                <ul class="sections">
+                    <li><a href="@Model.Link(clearCategory: true)" aria-current="@(r.Current is null ? "page" : null)">Everything</a></li>
+                    @foreach (var s in r.Categories)
+                    {
+                        var open = r.Current is not null && (r.Current.Slug == s.Slug || s.Children.Any(c => c.Slug == r.Current.Slug));
+                        <li>
+                            <a href="@Model.Link(s.Slug)" aria-current="@(r.Current?.Slug == s.Slug ? "page" : null)">@s.Name <span class="n">@s.Count</span></a>
+                            @if (open)
+                            {
+                                <ul>
+                                    @foreach (var c in s.Children)
+                                    {
+                                        <li><a href="@Model.Link(c.Slug)" aria-current="@(r.Current?.Slug == c.Slug ? "page" : null)">@c.Name <span class="n">@c.Count</span></a></li>
+                                    }
+                                </ul>
+                            }
+                        </li>
+                    }
+                </ul>
+            </nav>
+            @if (r.Brands.Count > 1)
+            {
+                <fieldset>
+                    <legend class="side-title">Brand</legend>
+                    @foreach (var (brand, count) in r.Brands)
+                    {
+                        <label class="check"><input type="checkbox" form="filters" name="brand" value="@brand" checked="@Model.Brand.Contains(brand)" /> @brand <span class="n">@count</span></label>
+                    }
+                </fieldset>
+            }
+            <fieldset>
+                <legend class="side-title">Availability</legend>
+                <label class="check"><input type="checkbox" form="filters" name="inStock" value="true" checked="@Model.InStock" /> In stock now</label>
+            </fieldset>
+        </details>
+
+        <section class="results" aria-labelledby="result-count">
+            <div class="toolbar">
+                <div class="search">
+                    <label for="q">Search name, code or brand</label>
+                    <input id="q" form="filters" type="search" name="q" value="@Model.Q" placeholder="e.g. kraft, PT-48, bubble" autocomplete="off" />
+                </div>
+                <div>
+                    <label for="sort">Sort by</label>
+                    <select id="sort" form="filters" name="sort">
+                        <option value="Section" selected="@(Model.Sort == CatalogueSort.Section)">Catalogue order</option>
+                        <option value="Name" selected="@(Model.Sort == CatalogueSort.Name)">Name</option>
+                        <option value="Code" selected="@(Model.Sort == CatalogueSort.Code)">Product code</option>
+                        @if (Model.CanSeePrices)
+                        {
+                            <option value="PriceLowHigh" selected="@(Model.Sort == CatalogueSort.PriceLowHigh)">Your price, low to high</option>
+                            <option value="PriceHighLow" selected="@(Model.Sort == CatalogueSort.PriceHighLow)">Your price, high to low</option>
+                        }
+                    </select>
+                </div>
+                <noscript><button type="submit" form="filters">Show</button></noscript>
+            </div>
+
+            <div id="results">
+            <p id="result-count" class="soft small" aria-live="polite">
+                @if (r.Total == 0) {<text>No products match.</text>}
+                else {<text>Showing @first–@(first + r.Items.Count - 1) of @r.Total product@(r.Total == 1 ? "" : "s")</text>}
+            </p>
+
+            @if (r.Total == 0)
+            {
+                <p>Try fewer words, part of a product code, or <a href="/Catalogue">browse everything</a>.</p>
+            }
+            <ul class="products">
+                @foreach (var item in r.Items)
+                {
+                    <partial name="_Item" model="(item, Model.CanSeePrices)" />
+                }
+            </ul>
+
+            @if (r.PageCount > 1)
+            {
+                <nav class="pager" aria-label="Pages">
+                    @if (r.Page > 1) {<a href="@Model.Link(page: r.Page - 1)" rel="prev">Previous</a>}
+                    <span>Page @r.Page of @r.PageCount</span>
+                    @if (r.Page < r.PageCount) {<a href="@Model.Link(page: r.Page + 1)" rel="next">Next</a>}
+                </nav>
+            }
+            </div>
+        </section>
+    </div>
+</div>
+
+<script>
+    // On phones the filters start folded so the products come first; on wider screens they are a sidebar.
+    if (!matchMedia("(min-width: 960px)").matches)
+        document.getElementById("sidebar")?.removeAttribute("open");
+</script>

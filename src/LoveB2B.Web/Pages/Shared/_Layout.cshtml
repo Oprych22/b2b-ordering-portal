@@ -1,0 +1,63 @@
+@using LoveB2B.Web.Auth
+@using LoveB2B.Infrastructure.Data
+@using Microsoft.EntityFrameworkCore
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject LoveB2BDbContext Db
+@inject IConfiguration Config
+@{
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var path = Context.Request.Path.Value ?? "/";
+    string? Current(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+    var cartCount = User.IsBuyer()
+        ? await Db.CartItems.Where(c => c.BuyerUserId == User.GetUserId()).SumAsync(c => (int?)c.Quantity) ?? 0
+        : 0;
+    var clientName = Config["Client:Name"] ?? "Trade ordering";
+    var brand = Config["Client:BrandColour"] is { } c && System.Text.RegularExpressions.Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$") ? c : null;
+}
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | @clientName</title>
+    <meta name="description" content="Trade ordering from @clientName at your account prices." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@500;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Barlow+Condensed:wght@600&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+    @if (brand is not null) {<style>:root { --brand: @brand; }</style>}
+</head>
+<body hx-headers='{"RequestVerificationToken": "@token"}'>
+<header class="appbar">
+    <a class="client" href="/">@clientName</a>
+    <nav aria-label="Main">
+        @if (User.IsBuyer())
+        {
+            <a href="/Catalogue" aria-current="@Current("/Catalogue")">Price book</a>
+            <a href="/Cart/Quick" aria-current="@Current("/Cart/Quick")">Quick order</a>
+            <a href="/Cart" aria-current="@(path.Equals("/Cart", StringComparison.OrdinalIgnoreCase) ? "page" : null)">Basket<span class="count" id="cart-count">@(cartCount > 0 ? cartCount.ToString() : "")</span></a>
+            <a href="/Orders" aria-current="@Current("/Orders")">Your orders</a>
+            <form method="post" action="/Account/Logout"><button type="submit" class="plain">Sign out</button></form>
+        }
+        else if (User.IsStaff())
+        {
+            <a href="/Admin" aria-current="@(path.Equals("/Admin", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/Admin/Order", StringComparison.OrdinalIgnoreCase) ? "page" : null)">Orders</a>
+            <a href="/Admin/Customers" aria-current="@Current("/Admin/Customer")">Customers</a>
+            <a href="/Admin/Products" aria-current="@Current("/Admin/Products")">Products</a>
+            <a href="/Admin/Import" aria-current="@Current("/Admin/Import")">Import</a>
+            <a href="/Admin/Activity" aria-current="@Current("/Admin/Activity")">Activity</a>
+            <form method="post" action="/Account/Logout"><button type="submit" class="plain">Sign out</button></form>
+        }
+        else
+        {
+            <a href="/Account/Login">Sign in</a>
+        }
+    </nav>
+</header>
+<main>
+    @RenderBody()
+</main>
+<footer>Online ordering by LoveB2B</footer>
+</body>
+</html>

@@ -1,0 +1,50 @@
+@page "{id:guid}"
+@model LoveB2B.Web.Pages.Admin.OrderModel
+@using LoveB2B.Domain.Ordering
+@{ ViewData["Title"] = Model.Order.Reference; }
+
+<div class="split">
+    <article class="copy customer">
+        <span class="docket">No. <b>@Model.Order.Reference</b></span>
+        <h1 style="font-size:34px">@Model.Company.Name</h1>
+        <p class="sku">Account @Model.Company.AccountNumber</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Code</th><th>Product</th><th class="r">Qty</th><th class="r each">Each</th><th class="r">Total</th></tr></thead>
+                <tbody>
+                @foreach (var l in Model.Order.Lines)
+                {
+                    <tr><td class="sku">@l.Sku</td><td>@l.Name</td><td class="r qty">@l.Quantity</td><td class="r money each">@l.UnitPrice.ToString("C2")</td><td class="r money">@l.LineNet.ToString("C2")</td></tr>
+                }
+                </tbody>
+                <tfoot>
+                    <tr><td colspan="3">Goods</td><td class="each"></td><td class="r money">@Model.Order.Net.ToString("C2")</td></tr>
+                    <tr><td colspan="3">VAT</td><td class="each"></td><td class="r money">@Model.Order.Vat.ToString("C2")</td></tr>
+                    <tr class="total"><td colspan="3">On account</td><td class="each"></td><td class="r money">@Model.Order.Gross.ToString("C2")</td></tr>
+                </tfoot>
+            </table>
+        </div>
+    </article>
+    <aside class="sheet">
+        <form method="post" asp-page-handler="Status" asp-route-id="@Model.Order.Id">
+            <label for="status" style="margin-top:0">Status</label>
+            <div class="row-form">
+                <select id="status" name="status" style="width:auto">
+                    @foreach (var s in Enum.GetValues<OrderStatus>())
+                    {
+                        <option value="@s" selected="@(s == Model.Order.Status)">@s</option>
+                    }
+                </select>
+                <button type="submit">Save status</button>
+            </div>
+        </form>
+        <dl class="facts" style="margin-top:20px">
+            <dt>Sent</dt><dd>@Model.Order.PlacedAt.ToLocalTime().ToString("d MMMM yyyy, HH:mm") by @Model.PlacedBy</dd>
+            <dt>Their PO</dt><dd class="sku">@(Model.Order.PoReference ?? "None given")</dd>
+            <dt>Deliver to</dt><dd>@Model.Order.DeliveryAddress</dd>
+            @if (Model.Order.Notes is not null) {<dt>Their notes</dt><dd>@Model.Order.Notes</dd>}
+            <dt>In accounts</dt><dd>@(Model.Order.ExportedAt?.ToLocalTime().ToString("d MMMM yyyy, HH:mm") ?? "Not yet exported")</dd>
+        </dl>
+    </aside>
+</div>
+<p><a href="/Admin">All orders</a></p>

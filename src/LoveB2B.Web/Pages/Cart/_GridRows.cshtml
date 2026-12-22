@@ -1,0 +1,5 @@
+@model (IReadOnlyList<LoveB2B.Web.Pages.Cart.GridRow> Rows, bool CanSeePrices)
+@foreach (var row in Model.Rows)
+{
+    <partial name="_GridRow" model="(row, Model.CanSeePrices)" />
+}

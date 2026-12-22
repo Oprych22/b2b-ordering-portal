@@ -1,0 +1,30 @@
+@page
+@model LoveB2B.Web.Pages.Admin.ActivityModel
+@{ ViewData["Title"] = "Activity"; }
+
+<h1>Activity</h1>
+<p class="intro">Every change made in the back office: prices, terms, invitations, order statuses and imports. The latest 300 are shown.</p>
+
+@if (Model.Entries.Count == 0)
+{
+    <p>Nothing has been changed yet.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>When</th><th>What</th><th>Customer</th><th>Who</th></tr></thead>
+            <tbody>
+            @foreach (var e in Model.Entries)
+            {
+                <tr>
+                    <td class="small" style="white-space:nowrap">@e.At.ToLocalTime().ToString("d MMM yyyy, HH:mm")</td>
+                    <td>@e.Action@if (e.Detail is not null) {<br /><span class="small soft">@e.Detail</span>}</td>
+                    <td class="small">@if (e.CompanyId is { } id && Model.Companies.TryGetValue(id, out var name)) {<a href="/Admin/Customer/@id">@name</a>}</td>
+                    <td class="small soft" style="word-break:break-all">@e.Actor</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

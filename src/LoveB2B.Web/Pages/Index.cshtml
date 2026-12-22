@@ -1,0 +1,24 @@
+@page
+@model IndexModel
+@inject IConfiguration Config
+@{ ViewData["Title"] = "Trade ordering"; }
+
+<section class="welcome">
+    <div>
+        <h1>Order on account at your prices</h1>
+        <p class="intro">Trade customers of @Config["Client:Name"] can browse the full range at their own prices, re-order by product code in seconds, and send orders on account.</p>
+        <a class="button go" href="/Account/Login">Sign in to order</a>
+        <p class="help">Not set up yet? Ask your account manager for an invitation.</p>
+    </div>
+    <figure class="sheet sample" aria-hidden="true">
+        <table class="grid">
+            <thead><tr><th>Code</th><th>Product</th><th>Qty</th><th class="r">Each</th></tr></thead>
+            <tbody>
+                <tr><td class="sku">PT-48-66</td><td>Polypropylene tape 48mm</td><td class="qty">36</td><td class="r money">£1.55</td></tr>
+                <tr><td class="sku">SW-305229229</td><td>Single wall box 305mm</td><td class="qty">50</td><td class="r money">£0.81</td></tr>
+                <tr><td class="sku">BW-500-S</td><td>Bubble wrap 500mm x 100m</td><td class="qty">4</td><td class="r money">£3.60</td></tr>
+            </tbody>
+        </table>
+        <figcaption class="small soft">Quick order: type the codes you know, see your price as you go.</figcaption>
+    </figure>
+</section>

@@ -1,0 +1,55 @@
+@page "{id:guid}"
+@model LoveB2B.Web.Pages.Orders.DetailModel
+@{ ViewData["Title"] = Model.Order.Reference; }
+
+@if (Model.Placed)
+{
+    <p class="message done" role="status">Order sent. This is your copy, and a confirmation is on its way by email.</p>
+}
+<div class="split">
+    <article class="copy customer">
+        <span class="docket">No. <b>@Model.Order.Reference</b></span>
+        <h1 style="font-size:34px">Customer copy</h1>
+        <p><span class="status @Model.Order.Status">@Model.Order.Status</span></p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Product</th><th class="r">Qty</th>@if (Model.CanSeePrices) {<th class="r each">Each</th><th class="r">Total</th>}</tr></thead>
+                <tbody>
+                @foreach (var l in Model.Order.Lines)
+                {
+                    <tr>
+                        <td><span class="sku">@l.Sku</span><br />@l.Name</td>
+                        <td class="r qty">@l.Quantity</td>
+                        @if (Model.CanSeePrices)
+                        {
+                            <td class="r money each">@l.UnitPrice.ToString("C2")</td>
+                            <td class="r money">@l.LineNet.ToString("C2")</td>
+                        }
+                    </tr>
+                }
+                </tbody>
+                @if (Model.CanSeePrices)
+                {
+                    <tfoot>
+                        <tr><td colspan="2">Goods</td><td class="each"></td><td class="r money">@Model.Order.Net.ToString("C2")</td></tr>
+                        <tr><td colspan="2">VAT</td><td class="each"></td><td class="r money">@Model.Order.Vat.ToString("C2")</td></tr>
+                        <tr class="total"><td colspan="2">On account</td><td class="each"></td><td class="r money">@Model.Order.Gross.ToString("C2")</td></tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </article>
+    <aside class="sheet">
+        <dl class="facts">
+            <dt>Sent</dt><dd>@Model.Order.PlacedAt.ToLocalTime().ToString("d MMMM yyyy, HH:mm")</dd>
+            @if (Model.Order.PoReference is not null) {<dt>Your PO</dt><dd class="sku">@Model.Order.PoReference</dd>}
+            <dt>Deliver to</dt><dd>@Model.Order.DeliveryAddress</dd>
+            @if (Model.Order.Notes is not null) {<dt>Your notes</dt><dd>@Model.Order.Notes</dd>}
+        </dl>
+        <form method="post" asp-page-handler="Reorder" asp-route-id="@Model.Order.Id">
+            <button type="submit">Order the same again</button>
+        </form>
+        <p class="help">Copies these lines to your order pad at today's prices.</p>
+    </aside>
+</div>
+<p><a href="/Orders">All your orders</a></p>

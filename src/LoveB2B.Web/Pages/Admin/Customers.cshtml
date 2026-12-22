@@ -1,0 +1,55 @@
+@page
+@model LoveB2B.Web.Pages.Admin.CustomersModel
+@{ ViewData["Title"] = "Customers"; }
+
+<h1>Customers</h1>
+<p class="intro">Customers, their prices and credit come from your accounts data through <a href="/Admin/Import">Import</a>. Open a customer to change their prices and terms, or invite the people there who place orders.</p>
+
+@if (TempData["Error"] is string error)
+{
+    <p class="message problem" role="alert">@error</p>
+}
+@if (TempData["Invite"] is string invite)
+{
+    var parts = invite.Split('|', 2);
+    <div class="message done" role="status">@parts[0] If it doesn't arrive, send them this link yourself:<br /><a class="sku" href="@parts[1]" style="word-break:break-all">@parts[1]</a></div>
+}
+
+@if (Model.Companies.Count == 0)
+{
+    <p>No customers yet. <a href="/Admin/Import">Import your customer list</a> to start.</p>
+}
+<ul class="customer-list">
+    @foreach (var c in Model.Companies)
+    {
+        <li class="sheet split" style="gap:16px">
+            <div>
+                <h3><a href="/Admin/Customer/@c.Id">@c.Name</a> <span class="sku soft" style="font-size:16px">@c.AccountNumber</span></h3>
+                <p class="small" style="margin:0">
+                    Prices: @(c.PriceListId is { } id && Model.PriceLists.TryGetValue(id, out var list) ? $"{list} price list" : "base prices")<br />
+                    Credit limit: <span class="money">@(c.CreditLimit?.ToString("C0") ?? "none")</span>, owing <span class="money">@c.AccountBalance.ToString("C2")</span>
+                </p>
+                <table style="margin-top:10px">
+                    <tbody>
+                    @foreach (var u in c.Users)
+                    {
+                        <tr>
+                            <td class="small">@u.Email</td>
+                            <td class="small soft">@(u.PasswordHash != "" ? "Active" : u.InviteExpiresAt > DateTimeOffset.UtcNow ? "Invited" : "Invitation expired")@(u.CanSeePrices ? "" : ", prices hidden")</td>
+                        </tr>
+                    }
+                    @if (c.Users.Count == 0) {<tr><td class="small soft">Nobody invited yet</td></tr>}
+                    </tbody>
+                </table>
+            </div>
+            <form method="post" asp-page-handler="Invite">
+                <input type="hidden" name="CompanyId" value="@c.Id" />
+                <label for="invite-@c.Id" style="margin-top:0">Invite someone, or resend an invitation</label>
+                <input id="invite-@c.Id" type="email" name="InviteEmail" required placeholder="name@@their-company.co.uk" />
+                <label class="check small"><input type="checkbox" name="CanSeePrices" value="true" checked /> Can see prices</label>
+                <input type="hidden" name="CanSeePrices" value="false" />
+                <button type="submit">Send invitation</button>
+            </form>
+        </li>
+    }
+</ul>

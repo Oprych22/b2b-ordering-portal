@@ -1,0 +1,57 @@
+@page "{sku}"
+@model LoveB2B.Web.Pages.Catalogue.ProductModel
+@{
+    var p = Model.Product;
+    var item = p.Item;
+    ViewData["Title"] = item.Name;
+}
+
+<nav class="crumbs small" aria-label="Breadcrumb">
+    <a href="/Catalogue">Price book</a>
+    @if (p.Parent is not null) {<span aria-hidden="true">/</span> <a href="/Catalogue?category=@p.Parent.Slug">@p.Parent.Name</a>}
+    @if (p.Category is not null) {<span aria-hidden="true">/</span> <a href="/Catalogue?category=@p.Category.Slug">@p.Category.Name</a>}
+</nav>
+
+<div class="product-page">
+    <div class="sheet picture">
+        <img src="@(item.ImageUrl ?? $"/img/sections/{item.SectionSlug ?? "default"}.svg")" alt="@(item.ImageUrl is null ? "" : item.Name)" width="320" height="320" />
+    </div>
+    <div>
+        <h1>@item.Name</h1>
+        <p class="small soft">Code <span class="sku" style="color:var(--ink)">@item.Sku</span>@(item.Brand is null ? "" : $", {item.Brand}")</p>
+        @if (p.Description is not null) {<p class="intro">@p.Description</p>}
+        <dl class="facts">
+            <dt>Sold per</dt><dd>@item.Unit@(item.PackSize is null ? "" : $" ({item.PackSize.ToLower()})")</dd>
+            @if (item.StockQuantity is { } stock)
+            {
+                <dt>Availability</dt><dd class="stock @(stock == 0 ? "out" : "")">@(stock == 0 ? "Out of stock. You can still order; we will send it when it arrives." : $"{stock:N0} in stock")</dd>
+            }
+        </dl>
+
+        <div class="sheet buy">
+            @if (Model.CanSeePrices && item.Price is { } price)
+            {
+                <p class="price-big"><span class="money">@price.Price.ToString("C2")</span> <span class="small soft">per @item.Unit, before VAT</span></p>
+                @if (p.Breaks.Count > 1)
+                {
+                    <table class="breaks">
+                        <caption class="small soft">Your bulk prices</caption>
+                        <tbody>
+                        @foreach (var b in p.Breaks)
+                        {
+                            <tr><td>@b.MinQuantity or more</td><td class="r money">@b.Price.ToString("C2") each</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+            }
+            <form class="row-form" hx-post="/Cart?handler=Add" hx-target="find .added" style="margin-top:12px">
+                <input type="hidden" name="productId" value="@item.ProductId" />
+                <label for="qty" class="sr-only">Quantity</label>
+                <input id="qty" type="number" name="quantity" value="1" min="1" max="100000" inputmode="numeric" />
+                <button type="submit" class="go">Add to basket</button>
+                <span class="added" aria-live="polite"></span>
+            </form>
+        </div>
+    </div>
+</div>

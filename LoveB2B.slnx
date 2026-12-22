@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LoveB2B.Domain/LoveB2B.Domain.csproj" />
+    <Project Path="src/LoveB2B.Infrastructure/LoveB2B.Infrastructure.csproj" />
+    <Project Path="src/LoveB2B.Web/LoveB2B.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LoveB2B.Tests/LoveB2B.Tests.csproj" />
+  </Folder>
+</Solution>

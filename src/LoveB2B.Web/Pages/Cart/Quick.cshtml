@@ -1,0 +1,38 @@
+@page
+@model LoveB2B.Web.Pages.Cart.QuickModel
+@{ ViewData["Title"] = "Quick order"; }
+
+<h1>Quick order</h1>
+<p class="intro">Know your codes? Type them here with the quantity. Each line is checked and priced when you move to the next one.</p>
+
+<div class="sheet quick">
+    <form id="quick-form" method="post"></form>
+    @if (Model.AddedCount > 0 || Model.RejectedCount > 0)
+    {
+        <p class="message @(Model.RejectedCount > 0 ? "problem" : "done")" role="status">
+            @if (Model.AddedCount > 0) {<text>@Model.AddedCount line@(Model.AddedCount == 1 ? "" : "s") added to <a href="/Cart">your basket</a>. </text>}
+            @if (Model.RejectedCount > 0) {<text>@Model.RejectedCount line@(Model.RejectedCount == 1 ? " needs" : "s need") fixing below.</text>}
+        </p>
+    }
+    <div class="table-wrap">
+        <table class="grid">
+            <thead><tr><th>Code</th><th>Product</th><th>Qty</th>@if (Model.CanSeePrices) {<th class="r">Each</th><th class="r">Total</th>}<th><span class="sr-only">Clear</span></th></tr></thead>
+            <tbody id="grid">
+                <partial name="_GridRows" model="(Model.Rows, Model.CanSeePrices)" />
+            </tbody>
+        </table>
+    </div>
+    <datalist id="sku-suggest"></datalist>
+    <div class="grid-actions">
+        <button type="submit" class="go" form="quick-form">Add to basket</button>
+        <button type="button" hx-get="/Cart/Quick?handler=Rows&count=5" hx-target="#grid" hx-swap="beforeend">More rows</button>
+    </div>
+
+    <details class="paste">
+        <summary>Paste a list from a spreadsheet</summary>
+        <label for="paste">Copy the code and quantity columns and paste them here, one product per line.</label>
+        <textarea id="paste" name="Paste" rows="6" class="sku" spellcheck="false" placeholder="PT-48-66   36&#10;KR-50-50   12"></textarea>
+        <button type="button" hx-post="/Cart/Quick?handler=Paste" hx-include="#paste" hx-target="#grid" hx-swap="innerHTML">Put these in the grid</button>
+    </details>
+</div>
+

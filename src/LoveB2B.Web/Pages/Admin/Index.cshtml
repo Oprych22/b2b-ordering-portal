@@ -1,0 +1,65 @@
+@page
+@model LoveB2B.Web.Pages.Admin.IndexModel
+@using LoveB2B.Domain.Ordering
+@{
+    ViewData["Title"] = "Orders";
+    var toExport = Model.All.Count(o => o.ExportedAt is null && o.Status != OrderStatus.Cancelled);
+}
+
+<h1>Orders</h1>
+<div class="figures">
+    <div><strong>@Model.All.Count(o => o.Status == OrderStatus.Placed)</strong>waiting to be acknowledged</div>
+    <div><strong>@toExport</strong>not yet in accounts</div>
+    <div><strong>@Model.All.Where(o => o.PlacedAt > DateTimeOffset.UtcNow.AddDays(-30) && o.Status != OrderStatus.Cancelled).Sum(o => o.Gross).ToString("C0")</strong>ordered in the last 30 days</div>
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <p class="message" role="status">@message</p>
+}
+@if (toExport > 0)
+{
+    <form method="post" asp-page-handler="Export">
+        <button type="submit" class="go">Download @toExport new order@(toExport == 1 ? "" : "s") for accounts (CSV)</button>
+        <p class="help">One row per order line. Each order is only ever included once.</p>
+    </form>
+}
+else
+{
+    <p>Every order is in your accounts.</p>
+}
+
+<nav class="tabs" aria-label="Show orders by status">
+    <a href="/Admin" aria-current="@(Model.Status is null ? "true" : null)">All</a>
+    @foreach (var s in Enum.GetValues<OrderStatus>())
+    {
+        <a href="/Admin?status=@s" aria-current="@(Model.Status == s ? "true" : null)">@s</a>
+    }
+</nav>
+
+@if (Model.Orders.Count == 0)
+{
+    <p>No @(Model.Status?.ToString().ToLower() ?? "") orders.</p>
+}
+else
+{
+    <div class="sheet table-wrap">
+        <table>
+            <thead><tr><th>Order</th><th>Customer</th><th>Sent</th><th>Their PO</th><th>Status</th><th>In accounts</th><th class="r">Total</th></tr></thead>
+            <tbody>
+            @foreach (var o in Model.Orders)
+            {
+                <tr>
+                    <td class="sku"><a href="/Admin/Order/@o.Id">@o.Reference</a></td>
+                    <td>@o.CompanyName <span class="sku soft">@o.AccountNumber</span></td>
+                    <td>@o.PlacedAt.ToLocalTime().ToString("d MMM, HH:mm")</td>
+                    <td class="sku">@o.PoReference</td>
+                    <td><span class="status @o.Status">@o.Status</span></td>
+                    <td>@(o.ExportedAt is { } e ? e.ToLocalTime().ToString("d MMM") : "Not yet")</td>
+                    <td class="r money">@o.Gross.ToString("C2")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,15 @@
+@model (LoveB2B.Web.Pages.Cart.GridRow Row, bool CanSeePrices)
+@{
+    var row = Model.Row;
+    var id = Guid.NewGuid().ToString("N")[..10];
+}
+@* Checking a row replaces only its result cells (by id), never the inputs, so typing is never interrupted. *@
+<tr hx-post="/Cart/Quick?handler=Row" hx-trigger="change" hx-include="this" hx-vals='{"row": "@id"}' hx-swap="none">
+    <td class="code">
+        <input name="sku" form="quick-form" value="@row.Sku" list="sku-suggest" autocomplete="off" spellcheck="false" aria-label="Product code"
+               placeholder="Code" class="sku"
+               hx-get="/Cart/Quick?handler=Suggest" hx-trigger="input changed delay:200ms" hx-target="#sku-suggest" hx-swap="innerHTML" hx-sync="this:replace" />
+    </td>
+    <partial name="_GridResult" model="(row, Model.CanSeePrices, id, false)" />
+    <td class="r"><button type="button" class="plain small" hx-on:click="this.closest('tr').remove()" aria-label="Clear this row">Clear</button></td>
+</tr>

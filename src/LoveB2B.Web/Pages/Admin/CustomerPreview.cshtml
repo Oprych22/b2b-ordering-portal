@@ -1,0 +1,60 @@
+@page "/Admin/Customer/{id:guid}/Preview"
+@model LoveB2B.Web.Pages.Admin.CustomerPreviewModel
+@using LoveB2B.Domain.Pricing
+@{
+    ViewData["Title"] = $"Price book for {Model.Company.Name}";
+    var r = Model.Result;
+}
+
+<p class="crumbs"><a href="/Admin/Customers">Customers</a> / <a href="/Admin/Customer/@Model.Company.Id">@Model.Company.Name</a></p>
+<h1>Their price book</h1>
+<p class="message preview-note" role="note">You're seeing the prices <strong>@Model.Company.Name</strong> sees when they sign in today, at a quantity of 1 (@(Model.Company.PriceList?.Name is { } list ? $"{list} price list" : "base prices") plus their own prices). This view is read-only.</p>
+
+<form method="get" class="toolbar">
+    <div class="search">
+        <label for="q" class="sr-only">Search</label>
+        <input id="q" name="q" type="search" value="@Model.Q" placeholder="Search by name, code or brand" />
+    </div>
+    <label for="category" class="sr-only">Section</label>
+    <select id="category" name="category">
+        <option value="">All sections</option>
+        @foreach (var s in r.Categories)
+        {
+            <option value="@s.Slug" selected="@(s.Slug == Model.Category)">@s.Name (@s.Count)</option>
+            @foreach (var sub in s.Children)
+            {
+                <option value="@sub.Slug" selected="@(sub.Slug == Model.Category)">&nbsp;&nbsp;@sub.Name (@sub.Count)</option>
+            }
+        }
+    </select>
+    <button type="submit">Show</button>
+</form>
+
+<p class="small soft">@r.Total product@(r.Total == 1 ? "" : "s")</p>
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Code</th><th>Product</th><th>Pack</th><th class="r">Stock</th><th class="r">They pay</th><th>Where the price comes from</th></tr></thead>
+        <tbody>
+        @foreach (var i in r.Items)
+        {
+            <tr>
+                <td class="sku">@i.Sku</td>
+                <td>@i.Name</td>
+                <td class="small">@i.PackSize</td>
+                <td class="r qty">@(i.StockQuantity?.ToString() ?? "–")</td>
+                <td class="r money">@i.Price?.Price.ToString("C2")</td>
+                <td class="small @(i.Price?.Origin == PriceOrigin.ClientPrice ? "own-price" : "soft")">@(i.Price is { } p ? LoveB2B.Web.Pages.Admin.CustomerPreviewModel.Origin(p.Origin) : "")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (r.PageCount > 1)
+{
+    <nav class="pager" aria-label="Pages">
+        @if (r.Page > 1) {<a href="@Model.Link(r.Page - 1)">Previous</a>}
+        <span>Page @r.Page of @r.PageCount</span>
+        @if (r.Page < r.PageCount) {<a href="@Model.Link(r.Page + 1)">Next</a>}
+    </nav>
+}

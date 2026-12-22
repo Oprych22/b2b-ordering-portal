@@ -1,0 +1,3 @@
+account_number,name,price_list,credit_limit,account_balance,delivery_address
+ACME01,Acme Packaging,Trade,500.00,120.00,"Unit 4, Mill Lane, Bromley BR1 1AA"
+BRICK01,Brick & Co Removals,,100.00,95.00,"2 Station Road, Orpington BR6 0AB"

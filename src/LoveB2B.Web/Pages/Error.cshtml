@@ -1,0 +1,16 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Error";
+    var (title, text) = Model.Code switch
+    {
+        404 => ("Page not found", "That page does not exist, or your account cannot open it."),
+        403 => ("Not available to your account", "Sign in with an account that can open this page."),
+        _ => ("Something went wrong", "Please try again. If it keeps happening, contact us."),
+    };
+}
+<section class="narrow sheet">
+    <h1>@title</h1>
+    <p>@text</p>
+    <a class="button" href="/">Go to the start</a>
+</section>

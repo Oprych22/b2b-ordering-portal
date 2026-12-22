@@ -1,0 +1,23 @@
+@model (LoveB2B.Infrastructure.Catalogue.CatalogueItem Item, bool CanSeePrices)
+@{ var item = Model.Item; }
+<li class="product">
+    <img class="thumb" src="@(item.ImageUrl ?? $"/img/sections/{item.SectionSlug ?? "default"}.svg")" alt="" width="56" height="56" loading="lazy" />
+    <div class="info">
+        <a class="product-name" href="/Catalogue/Product/@Uri.EscapeDataString(item.Sku)">@item.Name</a>
+        <div class="small soft"><span class="sku">@item.Sku</span>@(item.Brand is null ? "" : $", {item.Brand}")@(item.PackSize is null ? "" : $", {item.PackSize.ToLower()}")</div>
+        @if (item.StockQuantity is { } stock)
+        {
+            <div class="stock @(stock == 0 ? "out" : "")">@(stock == 0 ? "Out of stock, can still be ordered" : $"{stock:N0} in stock")</div>
+        }
+    </div>
+    @if (Model.CanSeePrices && item.Price is { } p)
+    {
+        <div class="price"><span class="money">@p.Price.ToString("C2")</span><span class="unit">per @item.Unit</span></div>
+    }
+    <form class="row-form add" hx-post="/Cart?handler=Add" hx-target="find .added">
+        <input type="hidden" name="productId" value="@item.ProductId" />
+        <input type="number" name="quantity" value="1" min="1" max="100000" inputmode="numeric" aria-label="Quantity of @item.Name" />
+        <button type="submit">Add</button>
+        <span class="added" aria-live="polite"></span>
+    </form>
+</li>

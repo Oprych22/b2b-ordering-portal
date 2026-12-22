@@ -1,0 +1,17 @@
+@page
+@model LoveB2B.Web.Pages.Admin.LoginModel
+@{ ViewData["Title"] = "Back office sign in"; }
+
+<section class="narrow sheet">
+    <h1>Back office</h1>
+    <p class="help">For staff of this business. Trade customers <a href="/Account/Login">sign in here</a>.</p>
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="error" role="alert"></div>
+        <label asp-for="Email">Email</label>
+        <input asp-for="Email" autocomplete="username" />
+        <label asp-for="Password">Password</label>
+        <input asp-for="Password" autocomplete="current-password" />
+        <input type="hidden" asp-for="ReturnUrl" />
+        <button type="submit" class="go">Sign in</button>
+    </form>
+</section>

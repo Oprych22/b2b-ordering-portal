@@ -1,0 +1,72 @@
+@page
+@model LoveB2B.Web.Pages.Admin.ImportModel
+@using LoveB2B.Infrastructure.Import
+@{
+    ViewData["Title"] = "Import";
+    var kinds = new (ImportKind Kind, string Label, string Columns)[]
+    {
+        (ImportKind.Products, "Products", "sku, name, base_price, unit, active, category (e.g. Tape > Packing tape), brand, pack_size, stock, description, image_url"),
+        (ImportKind.PriceLists, "Price lists", "price_list, sku, price, min_qty"),
+        (ImportKind.Customers, "Customers", "account_number, name, price_list, credit_limit, account_balance, delivery_address"),
+        (ImportKind.ClientPrices, "Customer-specific prices", "account_number, sku, price, min_qty, valid_from, valid_to"),
+    };
+}
+
+<h1>Import from your accounts</h1>
+<p class="intro">Upload a CSV exported from your accounting system. It is checked first and nothing changes until you confirm. If any row has a problem, none of the file is used.</p>
+
+<div asp-validation-summary="ModelOnly" class="message problem" role="alert"></div>
+
+@if (Model.Report is { } report)
+{
+    <section class="sheet" style="margin:20px 0" aria-live="polite">
+        <h2 style="margin-top:0">@(report.Applied ? "Imported" : report.Errors.Count > 0 ? "This file needs fixing" : "Ready to import")@(Model.FileName is null ? "" : $": {Model.FileName}")</h2>
+        <div class="figures">
+            <div><strong>@report.Created</strong>@(report.Applied ? "added" : "to add")</div>
+            <div><strong>@report.Updated</strong>@(report.Applied ? "changed" : "to change")</div>
+            <div><strong>@report.Unchanged</strong>already up to date</div>
+            @if (report.Errors.Count > 0) {<div><strong style="color:var(--danger)">@report.Errors.Count</strong>problem@(report.Errors.Count == 1 ? "" : "s")</div>}
+        </div>
+        @if (report.Errors.Count > 0)
+        {
+            <div class="table-wrap"><table>
+                <thead><tr><th>Row</th><th>Problem</th></tr></thead>
+                <tbody>@foreach (var e in report.Errors.Take(200)) {<tr class="bad"><td class="qty">@e.Line</td><td>@e.Message</td></tr>}</tbody>
+            </table></div>
+            <p>Correct these rows in the spreadsheet, save it as CSV, and upload it again.</p>
+        }
+        else if (!report.Applied)
+        {
+            <form method="post" asp-page-handler="Apply">
+                <input type="hidden" asp-for="Kind" />
+                <input type="hidden" asp-for="UploadId" />
+                <button type="submit" class="go">Import these changes</button>
+            </form>
+        }
+        else
+        {
+            <p class="message done" role="status">Done. Customers see the changes straight away.</p>
+        }
+    </section>
+}
+
+<form method="post" asp-page-handler="Preview" enctype="multipart/form-data" class="sheet">
+    <fieldset style="border:0;padding:0;margin:0">
+        <legend><h2 style="margin:0">What is in the file?</h2></legend>
+        <p class="help">Do these in order the first time: prices and customers refer to products, and customer-specific prices refer to customers.</p>
+        <ol class="choice-list">
+            @foreach (var k in kinds)
+            {
+                <li>
+                    <label>
+                        <input type="radio" name="Kind" value="@k.Kind" checked="@(Model.Kind == k.Kind)" />
+                        <span>@k.Label<br /><span class="sku soft small" style="font-weight:400">@k.Columns</span></span>
+                    </label>
+                </li>
+            }
+        </ol>
+    </fieldset>
+    <label for="file">CSV file</label>
+    <input id="file" type="file" name="file" accept=".csv,text/csv" required />
+    <button type="submit">Check the file</button>
+</form>

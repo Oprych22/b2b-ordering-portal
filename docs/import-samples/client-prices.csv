@@ -1,0 +1,4 @@
+account_number,sku,price,min_qty,valid_from,valid_to
+ACME01,KR-50-50,2.95,,,
+BRICK01,KR-50-50,3.10,,,
+BRICK01,MK-25-50,0.99,,2026-01-01,2026-12-31

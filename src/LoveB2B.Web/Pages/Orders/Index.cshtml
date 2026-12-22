@@ -1,0 +1,30 @@
+@page
+@model LoveB2B.Web.Pages.Orders.IndexModel
+@{ ViewData["Title"] = "Your orders"; }
+
+<h1>Your orders</h1>
+@if (Model.Orders.Count == 0)
+{
+    <p>No orders yet. <a href="/Cart">Open the order pad</a> to send your first one.</p>
+}
+else
+{
+    <div class="sheet table-wrap">
+        <table>
+            <thead><tr><th>Order</th><th>Sent</th><th>Your PO</th><th>Status</th><th class="r">Lines</th>@if (Model.CanSeePrices) {<th class="r">Total</th>}</tr></thead>
+            <tbody>
+            @foreach (var o in Model.Orders)
+            {
+                <tr>
+                    <td class="sku"><a href="/Orders/Detail/@o.Id">@o.Reference</a></td>
+                    <td>@o.PlacedAt.ToLocalTime().ToString("d MMM yyyy")</td>
+                    <td class="sku">@o.PoReference</td>
+                    <td><span class="status @o.Status">@o.Status</span></td>
+                    <td class="r qty">@o.LineCount</td>
+                    @if (Model.CanSeePrices) {<td class="r money">@o.Gross.ToString("C2")</td>}
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,52 @@
+@page
+@model LoveB2B.Web.Pages.Admin.ProductsModel
+@{ ViewData["Title"] = "Products"; }
+
+<h1>Products</h1>
+<p class="intro">Your product list, prices and stock come from your accounts data through <a href="/Admin/Import">Import</a>. Base price is what a customer pays with no price list and no price of their own.</p>
+
+<form method="get" class="toolbar">
+    <div class="search">
+        <label for="q" class="sr-only">Search products</label>
+        <input id="q" name="q" type="search" value="@Model.Q" placeholder="Search by code, name or brand" />
+    </div>
+    <label class="check small"><input type="checkbox" name="outOfStock" value="true" checked="@Model.OutOfStock" /> Out of stock only</label>
+    <button type="submit">Find</button>
+</form>
+
+<p class="small soft">@Model.Total product@(Model.Total == 1 ? "" : "s")</p>
+@if (Model.Products.Count == 0)
+{
+    <p>@(Model.Total == 0 && string.IsNullOrWhiteSpace(Model.Q) && !Model.OutOfStock ? "No products yet. Import your product list to start." : "No products match.")</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Code</th><th>Product</th><th>Brand</th><th>Section</th><th>Pack</th><th class="r">Stock</th><th class="r">Base price</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.Products)
+            {
+                <tr class="@(p.IsActive ? null : "soft")">
+                    <td class="sku">@p.Sku</td>
+                    <td>@p.Name@if (!p.IsActive) {<span class="small"> (withdrawn)</span>}</td>
+                    <td class="small">@p.Brand</td>
+                    <td class="small">@p.Category?.Name</td>
+                    <td class="small">@p.PackSize</td>
+                    <td class="r qty">@if (p.StockQuantity == 0) {<span class="stock out">Out</span>} else {@(p.StockQuantity?.ToString() ?? "–")}</td>
+                    <td class="r money">@p.BasePrice.ToString("C2")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.PageCount > 1)
+{
+    <nav class="pager" aria-label="Pages">
+        @if (Model.PageNumber > 1) {<a href="@Model.Link(Model.PageNumber - 1)">Previous</a>}
+        <span>Page @Model.PageNumber of @Model.PageCount</span>
+        @if (Model.PageNumber < Model.PageCount) {<a href="@Model.Link(Model.PageNumber + 1)">Next</a>}
+    </nav>
+}

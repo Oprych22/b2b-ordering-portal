@@ -1,0 +1,58 @@
+# One client deployment: its own app and its own database.
+# Run through scripts/new-client.sh and scripts/upgrade-all.sh, not by hand.
+name: loveb2b-${CLIENT_SLUG:?}
+
+services:
+  app:
+    image: loveb2b:${LOVEB2B_VERSION:?}
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Default: Host=db;Database=loveb2b;Username=loveb2b;Password=${POSTGRES_PASSWORD:?};Gss Encryption Mode=Disable
+      Client__Name: ${CLIENT_NAME:?}
+      App__Version: ${LOVEB2B_VERSION}
+      Client__BrandColour: ${BRAND_COLOUR:-}
+      Seed__Demo: ${SEED_DEMO:-false}
+      Store__MinimumOrderValue: ${MIN_ORDER_VALUE:-0}
+      Store__VatRate: ${VAT_RATE:-0.20}
+      Email__SmtpHost: ${SMTP_HOST:-loveb2b-mailpit}
+      Email__SmtpPort: ${SMTP_PORT:-1025}
+      Email__From: ${EMAIL_FROM:-orders@${CLIENT_SLUG}.loveb2b.localhost}
+    volumes:
+      - keys:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      default:
+      edge:
+        aliases: ["${CLIENT_SLUG}-app"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"ok\"' <&3"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: loveb2b
+      POSTGRES_USER: loveb2b
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loveb2b -d loveb2b"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  keys:
+
+networks:
+  edge:
+    name: loveb2b-edge
+    external: true
